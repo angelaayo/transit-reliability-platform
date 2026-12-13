@@ -15,9 +15,13 @@
     "format:check": "prettier --check .",
     "test": "node --import tsx --test \"src/**/*.test.ts\"",
     "db:up": "docker compose up -d",
-    "db:down": "docker compose down"
+    "db:down": "docker compose down",
+    "db:migrate": "tsx src/db/migrate.ts",
+    "ingest:static": "tsx src/ingest/static.ts"
   },
   "dependencies": {
+    "csv-parse": "^7.0.3",
+    "fflate": "^0.8.4",
     "pg": "^8.23.1"
   },
   "devDependencies": {

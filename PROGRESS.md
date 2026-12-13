@@ -11,9 +11,9 @@ later adapter (access requested, pending) and remains the longer-term DFW ambiti
 well-engineered, interview-defensible project — see `CLAUDE.md` for how we work.
 
 ## Current phase
-**Iteration 0 DONE — reproducible environment stands up and all checks pass. Next: Iteration 1.**
-Sequence: instructions ✅ → feasibility ✅ → spike ✅ → stack ✅ → roadmap ✅ → **Iteration 0 ✅** →
-Iteration 1 (static GTFS ingestion & schema). Build follows `development-roadmap.md`.
+**Iteration 1 DONE — static GTFS ingested into a feed-versioned schema. Next: Iteration 2.**
+Sequence: … → roadmap ✅ → Iteration 0 ✅ → **Iteration 1 ✅** → Iteration 2 (realtime collector
+service). Build follows `development-roadmap.md`.
 
 ## Completed milestones
 - Repo reset + renamed `angelaayo/DFW-Transport-Reliability` (private).
@@ -29,7 +29,16 @@ Iteration 1 (static GTFS ingestion & schema). Build follows `development-roadmap
 - **Iteration 0 done (2026-12-12): reproducible environment.** Node/TS project (ESM, strict tsconfig),
   ESLint + Prettier, Node built-in test runner via tsx, pinned Postgres 17 in docker-compose,
   env-driven `src/config.ts` (fails loudly), shared `src/db/pool.ts`, connectivity test. `npm run`
-  typecheck/lint/format:check/test all PASS. Git re-initialized locally (not yet committed/pushed).
+  typecheck/lint/format:check/test all PASS. Git re-initialized locally; committed `31785ce`.
+- **Iteration 1 done (2026-12-12): static GTFS ingestion & schema.** Decisions: composite natural keys
+  `(feed_version_id, gtfs_id)`; minimal SQL migration runner (`src/db/migrate.ts`, numbered
+  `migrations/*.sql`, idempotent). Schema `001_schedule_schema.sql` = feed_version/agency/routes/
+  stops/trips/stop_times/calendar_dates (shapes/fares/transfers deferred). Parsers (`src/gtfs/parse.ts`,
+  10 unit tests): GTFS time→seconds (handles ≥24:00), YYYYMMDD→ISO, empty→null, loud throws. Loader
+  (`src/ingest/static.ts`) via fflate (skips shapes) + csv-parse (BOM-aware), batched multi-row
+  inserts in one tx, idempotent by zip sha256. Ran on real feed: 70 routes / 2,351 stops / 26,147
+  trips / **879,408 stop_times** / 240 calendar_dates; 21,043 after-midnight times; 0 orphans; tz
+  America/Chicago from feed. Deps added: csv-parse, fflate.
 
 ## Chosen data source — Capital Metro (Austin), open, no key [CONFIRMED via Transitland registry]
 - Static: `https://data.texas.gov/download/r4v4-vz24/application/zip`
@@ -55,11 +64,12 @@ Iteration 1 (static GTFS ingestion & schema). Build follows `development-roadmap
 4. DART access — awaiting reply to the request email (`docs/feasibility/dart-access-request-email.md`).
 
 ## Immediate next step
-Iteration 0 ✅ (env stands up, all checks pass). **Next: Iteration 1 — static GTFS ingestion & schema.**
-Design the relational schedule schema (feed-versioned), add a migration tool, build the GTFS zip
-reader (BOM strip, ≥24:00 times → seconds-since-midnight, calendar_dates-only), load idempotently,
-validate counts against the spike (~70 routes / 26k trips / 879k stop_times / 2.3k stops). Also
-pending: first git commit (needs your OK).
+Iteration 1 ✅ (feed-versioned schedule loaded + validated). **Next: Iteration 2 — realtime collector
+service.** Always-on worker polling CapMetro VehiclePositions (observations; trip updates =
+predictions, stored separately) on a configurable timer; decode protobuf; persist timestamped
+snapshots; handle feed failures/staleness/retries; dedupe; structured logging; fixture-based decode
+tests. Open: poll cadence (measure feed refresh first), raw-retention vs event-only. Also pending:
+commit Iteration 1 (needs your OK).
 
 ## Decisions still open
 - Raw-snapshot retention vs. event-only storage.
