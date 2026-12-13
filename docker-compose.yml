@@ -1,0 +1,23 @@
+# Disposable, version-pinned PostgreSQL for local development.
+# `npm run db:up` starts it; `npm run db:down` stops it. Data persists in a named volume
+# so stopping the container does not wipe the database.
+services:
+  db:
+    image: postgres:17
+    container_name: transit-db
+    environment:
+      POSTGRES_USER: transit
+      POSTGRES_PASSWORD: transit
+      POSTGRES_DB: transit
+    ports:
+      - "5432:5432"
+    volumes:
+      - transit-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U transit -d transit"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  transit-pgdata:
