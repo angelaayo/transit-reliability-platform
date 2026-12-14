@@ -11,9 +11,9 @@ later adapter (access requested, pending) and remains the longer-term DFW ambiti
 well-engineered, interview-defensible project — see `CLAUDE.md` for how we work.
 
 ## Current phase
-**Iteration 1 DONE — static GTFS ingested into a feed-versioned schema. Next: Iteration 2.**
-Sequence: … → roadmap ✅ → Iteration 0 ✅ → **Iteration 1 ✅** → Iteration 2 (realtime collector
-service). Build follows `development-roadmap.md`.
+**Iteration 2 DONE — realtime collector storing observations. Next: Iteration 3 (matching).**
+Sequence: … → roadmap ✅ → Iteration 0 ✅ → Iteration 1 ✅ → **Iteration 2 ✅** → Iteration 3
+(match observations → scheduled trips). Build follows `development-roadmap.md`.
 
 ## Completed milestones
 - Repo reset + renamed `angelaayo/DFW-Transport-Reliability` (private).
@@ -30,6 +30,21 @@ service). Build follows `development-roadmap.md`.
   ESLint + Prettier, Node built-in test runner via tsx, pinned Postgres 17 in docker-compose,
   env-driven `src/config.ts` (fails loudly), shared `src/db/pool.ts`, connectivity test. `npm run`
   typecheck/lint/format:check/test all PASS. Git re-initialized locally; committed `31785ce`.
+- **GitHub push set up (2026-12-12).** Remote `origin` = `angelaayo/DFW-Transport-Reliability` (private),
+  branch `main` (tracking set). History rewritten to exclude `docs/`; **`docs/` is git-ignored and
+  must NEVER be pushed** (internal planning/feasibility, incl. DART email draft — kept local only).
+  CLAUDE.md, PROGRESS.md, README.md, development-roadmap.md ARE tracked/pushed.
+- **Iteration 2 done (2026-12-13): realtime collector.** Decisions: poll ~15s + dedupe by feed
+  timestamp; **store full snapshots now, reduce later**. Measured CapMetro VP feed cadence first
+  (`src/realtime/measure-cadence.ts`): refreshes ~every 15s (12/18 jitter), ~250 vehicles/snapshot,
+  data 1–26s old on arrival. Built: `src/realtime/feed.ts` (fetch+decode protobuf via
+  gtfs-realtime-bindings, with timeout), `observations.ts` (extract typed rows + batched insert with
+  ON CONFLICT DO NOTHING), `collect.ts` (always-on loop: dedupe, exponential backoff on failure,
+  stale-feed warning, clean SIGINT/SIGTERM shutdown + bounded `COLLECT_MAX_SNAPSHOTS` mode),
+  `log.ts` (JSON logger), `agencies.ts` (adapter registry). Migration `002_vehicle_observations.sql`
+  (raw, NOT linked to schedule — matching is Iter 3). Fixture-based tests (no network).
+  Verified live: stored snapshots, 252 distinct vehicles, dedup works. Dep: gtfs-realtime-bindings
+  (3 moderate audit advisories are in build-only protobufjs-cli, not the runtime decode path).
 - **Iteration 1 done (2026-12-12): static GTFS ingestion & schema.** Decisions: composite natural keys
   `(feed_version_id, gtfs_id)`; minimal SQL migration runner (`src/db/migrate.ts`, numbered
   `migrations/*.sql`, idempotent). Schema `001_schedule_schema.sql` = feed_version/agency/routes/
@@ -59,17 +74,20 @@ service). Build follows `development-roadmap.md`.
 1. ~~trip_id / matching?~~ **Resolved (spike): realtime `trip_id` == static `trip_id` exactly (1:1);
    `route_id`/`stop_id` join directly; `current_stop_sequence`+`current_status` present → matching
    is a clean DB join.** (~180/262 vehicles on scheduled trips in the sample snapshot.)
-2. CapMetro realtime refresh cadence + any Socrata rate limits.
+2. ~~CapMetro realtime refresh cadence?~~ **Resolved (measured 2026-12-13): ~15s refresh
+   (12/18s jitter), ~250 vehicles/snapshot, 0 failures over the probe.** Socrata rate limits not hit
+   at 15s polling; watch for throttling if we ever poll faster.
 3. Active-vehicle counts (storage sizing).
 4. DART access — awaiting reply to the request email (`docs/feasibility/dart-access-request-email.md`).
 
 ## Immediate next step
-Iteration 1 ✅ (feed-versioned schedule loaded + validated). **Next: Iteration 2 — realtime collector
-service.** Always-on worker polling CapMetro VehiclePositions (observations; trip updates =
-predictions, stored separately) on a configurable timer; decode protobuf; persist timestamped
-snapshots; handle feed failures/staleness/retries; dedupe; structured logging; fixture-based decode
-tests. Open: poll cadence (measure feed refresh first), raw-retention vs event-only. Also pending:
-commit Iteration 1 (needs your OK).
+Iteration 2 ✅ (collector stores raw observations). **Next: Iteration 3 — match observations →
+scheduled trips.** For each observation batch, resolve the service date (GTFS-RT `start_date`) → the
+feed_version in effect → join on `(feed_version_id, trip_id)`; derive observed stop events (arrival ≈
+first `STOPPED_AT` a stop_sequence, bounded by ~15s cadence); handle timezone/DST (America/Chicago)
+when converting seconds-since-midnight; define + document validation rules (stale/duplicate/
+unscheduled/out-of-order); produce a data-quality report; tests incl. a DST boundary. Also pending:
+commit + push Iteration 2 (needs your OK; docs/ stays unpushed).
 
 ## Decisions still open
 - Raw-snapshot retention vs. event-only storage.

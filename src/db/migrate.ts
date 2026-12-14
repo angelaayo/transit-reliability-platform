@@ -68,7 +68,8 @@ async function migrate(): Promise<void> {
 
 migrate()
   .then(() => pool.end())
-  .catch(() => {
+  .catch((err: unknown) => {
+    console.error(`Migration run failed: ${err instanceof Error ? err.message : String(err)}`);
     void pool.end();
     process.exitCode = 1;
   });

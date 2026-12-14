@@ -17,11 +17,13 @@
     "db:up": "docker compose up -d",
     "db:down": "docker compose down",
     "db:migrate": "tsx src/db/migrate.ts",
-    "ingest:static": "tsx src/ingest/static.ts"
+    "ingest:static": "tsx src/ingest/static.ts",
+    "collect": "tsx src/realtime/collect.ts"
   },
   "dependencies": {
     "csv-parse": "^7.0.3",
     "fflate": "^0.8.4",
+    "gtfs-realtime-bindings": "^2.2.0",
     "pg": "^8.23.1"
   },
   "devDependencies": {

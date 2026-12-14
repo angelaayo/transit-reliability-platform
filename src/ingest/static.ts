@@ -315,7 +315,8 @@ if (!zipPath) {
 } else {
   ingest(zipPath)
     .then(() => pool.end())
-    .catch(() => {
+    .catch((err: unknown) => {
+      console.error(`Ingest failed: ${err instanceof Error ? err.message : String(err)}`);
       void pool.end();
       process.exitCode = 1;
     });
