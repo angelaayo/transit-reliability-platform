@@ -1,6 +1,6 @@
 # Transit Reliability Platform (DFW-targeted)
 
-_Last updated: 2026-12-12_
+_Last updated: 2026-12-14_
 
 ## What this project is
 Analyze public-transit reliability: compare **scheduled** service (GTFS static) against
@@ -11,11 +11,23 @@ later adapter (access requested, pending) and remains the longer-term DFW ambiti
 well-engineered, interview-defensible project — see `CLAUDE.md` for how we work.
 
 ## Current phase
-**Iteration 2 DONE — realtime collector storing observations. Next: Iteration 3 (matching).**
-Sequence: … → roadmap ✅ → Iteration 0 ✅ → Iteration 1 ✅ → **Iteration 2 ✅** → Iteration 3
-(match observations → scheduled trips). Build follows `development-roadmap.md`.
+**Iteration 3 DONE — observations matched to the schedule (delay computed). Next: Iteration 4 (metrics).**
+Sequence: … → roadmap ✅ → Iteration 0 ✅ → Iteration 1 ✅ → Iteration 2 ✅ → **Iteration 3 ✅** →
+Iteration 4 (aggregate delays into reliability metrics). Build follows `development-roadmap.md`.
 
 ## Completed milestones
+- **Iteration 3 done (2026-12-14): matching layer (observation → schedule → delay).** Decision:
+  a **SQL view** `v_stop_observation` (migration `003`), NOT a materialized table — stores nothing,
+  always in sync, one source of truth; materialize later in Iter 4 only if slow. The view joins
+  observation → feed_version-in-effect (by service date) → stop_times on `(feed_version, trip_id,
+  current_stop_sequence)` and computes `delay_seconds = actual − scheduled` (positive = late).
+  Timezone/DST handled in Postgres via `AT TIME ZONE 'America/Chicago'` + GTFS noon−12h reference;
+  `make_interval` covers after-midnight (≥24:00:00). Typed reader `src/match/stop-observations.ts`
+  (`getStopObservations` with agency/route/status/serviceDate/excludeFirstStop/limit filters).
+  DB-backed test (`stop-observations.test.ts`, txn + ROLLBACK, skips if no DB) asserts CDT, CST, and
+  after-midnight delays exactly. **Live finding:** mid-trip median delay ≈ **+2.0 min** (credible OTP
+  signal); **first-stop (seq 1) delay is misleading** — buses lay over/stage there, median ≈ −6.8 min
+  "early" — so metrics (Iter 4) should exclude/downweight the origin stop. All checks PASS (15 tests).
 - Repo reset + renamed `angelaayo/DFW-Transport-Reliability` (private).
 - `CLAUDE.md` distilled from the original brief (`docs/briefs/collaboration-brief.md`).
 - Roadmap brief preserved at `docs/briefs/roadmap-brief.md` (real roadmap not written yet).
@@ -81,13 +93,12 @@ Sequence: … → roadmap ✅ → Iteration 0 ✅ → Iteration 1 ✅ → **Iter
 4. DART access — awaiting reply to the request email (`docs/feasibility/dart-access-request-email.md`).
 
 ## Immediate next step
-Iteration 2 ✅ (collector stores raw observations). **Next: Iteration 3 — match observations →
-scheduled trips.** For each observation batch, resolve the service date (GTFS-RT `start_date`) → the
-feed_version in effect → join on `(feed_version_id, trip_id)`; derive observed stop events (arrival ≈
-first `STOPPED_AT` a stop_sequence, bounded by ~15s cadence); handle timezone/DST (America/Chicago)
-when converting seconds-since-midnight; define + document validation rules (stale/duplicate/
-unscheduled/out-of-order); produce a data-quality report; tests incl. a DST boundary. Also pending:
-commit + push Iteration 2 (needs your OK; docs/ stays unpushed).
+Iteration 3 ✅ (view matches observations → schedule, delay computed + tested). **Next: Iteration 4 —
+reliability metrics.** Aggregate `delay_seconds` into on-time performance (define OTP window, e.g.
+−1/+5 min), percentiles, and slices by route / stop / time-of-day / day-of-week; collapse the many
+snapshots per stop into one observed arrival per (trip, service_date, stop); **exclude/downweight the
+origin stop** (layover noise, see Iter 3 finding); likely a materialized summary table + typed readers
++ tests. Also pending: commit + push Iteration 3 (needs your OK; docs/ stays unpushed).
 
 ## Decisions still open
 - Raw-snapshot retention vs. event-only storage.
