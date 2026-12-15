@@ -21,11 +21,9 @@ be able to defend every decision in a technical interview.
 
 ## Current phase
 
-**Iteration 0 — feasibility done; data source chosen (Capital Metro, Austin); roadmap next.**
-Feasibility found DART realtime is gated (access requested, pending), so we start on Capital Metro's
-open feeds. Still do **not** build the application ahead of the roadmap. Sequence: distilled
-instructions ✅ → feasibility ✅ (`docs/feasibility/dart-feasibility.md`) → **development roadmap
-(`development-roadmap.md`, next)** → build.
+**Iterations 0–3 done; starting Iteration 4 (reliability metrics).** Feasibility → roadmap →
+static ingestion → realtime collector → matching view are all complete and pushed. See `PROGRESS.md`
+for the detailed state and the exact next step. Build follows `development-roadmap.md`.
 
 ## How we work
 
@@ -81,3 +79,9 @@ meaningful decisions as short ADRs under `docs/decisions/` when they're worth a 
 - Stack is open: Angela is comfortable with TypeScript/JavaScript, but backend/database/infra
   choices get evaluated against real needs, with reasoning, before we commit to them.
 - Commits: no AI co-author trailer.
+- **`docs/` is git-ignored and must NEVER be pushed** — it holds internal planning/feasibility
+  notes (incl. a DART access-request email draft). It stays local to each machine. `CLAUDE.md`,
+  `PROGRESS.md`, `README.md`, and `development-roadmap.md` ARE tracked and pushed. `.env` is never
+  committed either.
+- Default working mode is **Learning**: explain concepts as we go, keep Angela in the loop, and get
+  her nod on decisions before building on them.
