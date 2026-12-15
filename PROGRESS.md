@@ -1,14 +1,14 @@
-# Transit Reliability Platform (DFW-targeted)
+# Transit Reliability Platform
 
-_Last updated: 2026-12-14_
+_Last updated: 2026-12-15_
 
 ## What this project is
 Analyze public-transit reliability: compare **scheduled** service (GTFS static) against
 **observed** operations (GTFS-Realtime vehicle positions) to measure delays, on-time performance,
 and reliability patterns. Design is **agency-agnostic**. We **start with Capital Metro (Austin, TX)**
-because its data is fully open (no key) so we're never blocked; **DART (Dallas)** is kept as a
-later adapter (access requested, pending) and remains the longer-term DFW ambition. Goal is a
-well-engineered, interview-defensible project — see `CLAUDE.md` for how we work.
+because its data is fully open (no key) so we're never blocked. **DART (Dallas)** is an *optional*
+future adapter (realtime gated; access request may never be answered) — a nice-to-have if access ever
+comes, not a dependency. Goal is a well-engineered, interview-defensible project — see `CLAUDE.md`.
 
 ## Current phase
 **Iteration 3 DONE — observations matched to the schedule (delay computed). Next: Iteration 4 (metrics).**
@@ -28,7 +28,8 @@ Iteration 4 (aggregate delays into reliability metrics). Build follows `developm
   after-midnight delays exactly. **Live finding:** mid-trip median delay ≈ **+2.0 min** (credible OTP
   signal); **first-stop (seq 1) delay is misleading** — buses lay over/stage there, median ≈ −6.8 min
   "early" — so metrics (Iter 4) should exclude/downweight the origin stop. All checks PASS (15 tests).
-- Repo reset + renamed `angelaayo/DFW-Transport-Reliability` (private).
+- Repo reset; later renamed to `angelaayo/transit-reliability-platform` (private) on 2026-12-15
+  (was `DFW-Transport-Reliability`; GitHub redirects the old URL).
 - `CLAUDE.md` distilled from the original brief (`docs/briefs/collaboration-brief.md`).
 - Roadmap brief preserved at `docs/briefs/roadmap-brief.md` (real roadmap not written yet).
 - **DART feasibility investigation** → `docs/feasibility/dart-feasibility.md`.
@@ -42,7 +43,7 @@ Iteration 4 (aggregate delays into reliability metrics). Build follows `developm
   ESLint + Prettier, Node built-in test runner via tsx, pinned Postgres 17 in docker-compose,
   env-driven `src/config.ts` (fails loudly), shared `src/db/pool.ts`, connectivity test. `npm run`
   typecheck/lint/format:check/test all PASS. Git re-initialized locally; committed `31785ce`.
-- **GitHub push set up (2026-12-12).** Remote `origin` = `angelaayo/DFW-Transport-Reliability` (private),
+- **GitHub push set up (2026-12-12).** Remote `origin` = `angelaayo/transit-reliability-platform` (private),
   branch `main` (tracking set). History rewritten to exclude `docs/`; **`docs/` is git-ignored and
   must NEVER be pushed** (internal planning/feasibility, incl. DART email draft — kept local only).
   CLAUDE.md, PROGRESS.md, README.md, development-roadmap.md ARE tracked/pushed.
@@ -103,4 +104,5 @@ origin stop** (layover noise, see Iter 3 finding); likely a materialized summary
 ## Decisions still open
 - Raw-snapshot retention vs. event-only storage.
 - Prototype scope (likely one rail line + a few bus routes first).
-- Repo name / framing (currently `DFW-Transport-Reliability` though we start in Austin) — revisit.
+- ~~Repo name / framing~~ **Resolved (2026-12-15): renamed to `transit-reliability-platform`**
+  (agency-neutral; matches the package name). DART/DFW is now an optional future adapter, not the framing.

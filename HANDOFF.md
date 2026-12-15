@@ -38,8 +38,8 @@ and the named volume live on each PC's disk, nothing is in any Docker account/cl
 
 ```bash
 # 1. get the code
-git clone https://github.com/angelaayo/DFW-Transport-Reliability.git
-cd DFW-Transport-Reliability
+git clone https://github.com/angelaayo/transit-reliability-platform.git
+cd transit-reliability-platform
 npm install
 
 # 2. environment — .env is NOT in git; recreate it:

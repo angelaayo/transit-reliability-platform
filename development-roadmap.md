@@ -512,8 +512,8 @@ and defensible in an interview.
    state it everywhere it's used.
 5. **Hosting.** Local-first for now; choose an always-on host at Iter 7 using real volume numbers.
 6. **Map / PostGIS.** Deferred; reconsider only if Iter 6 shows a map genuinely aids understanding.
-7. **Repo name / framing.** Repo is `DFW-Transport-Reliability` but we start in Austin — revisit the
-   framing (and DART adapter) if/when DART realtime access comes through.
+7. ~~**Repo name / framing.**~~ Resolved (2026-12-15): renamed to `transit-reliability-platform`
+   (agency-neutral). DART is an optional future adapter if/when its realtime access ever comes through.
 
 ---
 

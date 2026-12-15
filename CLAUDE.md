@@ -1,4 +1,4 @@
-# DFW Transit Reliability Platform — Collaboration Instructions
+# Transit Reliability Platform — Collaboration Instructions
 
 These are the persistent instructions for how Claude works with Angela on this project.
 They are distilled from `docs/briefs/collaboration-brief.md` (the full original brief). If
@@ -10,10 +10,11 @@ A platform that analyzes public-transit reliability — comparing **scheduled** 
 against **observed** operations (GTFS-Realtime vehicle positions) to surface delays, on-time
 performance, and reliability across routes, stops, and times of day.
 
-The design is **agency-agnostic** (one agency = one adapter). We **start with Capital Metro
+The design is **agency-agnostic** (one agency = one adapter). The working agency is **Capital Metro
 (Austin, TX)**, whose GTFS + GTFS-Realtime are fully open (no key), so development is never blocked.
-**DART (Dallas)** stays a planned adapter to add once access is granted (request pending); the
-longer-term DFW ambition is intact.
+**DART (Dallas)** is an *optional* future adapter — its realtime feed is gated and the access request
+may never be answered, so DART is a nice-to-have if access ever comes, not something the project
+depends on. The agency-agnostic design keeps that door open at no cost.
 
 The exact features and architecture should **emerge from the data**, not be assumed up front.
 The goal is a well-engineered project with a real purpose — and for Angela to understand and
