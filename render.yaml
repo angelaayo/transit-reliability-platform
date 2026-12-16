@@ -1,0 +1,23 @@
+# Render Blueprint: one free web service that runs the API and serves the built
+# dashboard from the same origin. It reads the Neon database via DATABASE_URL.
+#
+# Setup: create a free Render account (sign in with GitHub), New + → Blueprint,
+# pick this repo. Render reads this file. Set DATABASE_URL (your Neon pooled
+# connection string) when prompted — it is marked sync:false so it is a secret
+# you enter, never committed. Deploy. Free web services sleep after ~15 min idle
+# and wake on the next request (a few seconds), which is fine for a demo.
+services:
+  - type: web
+    name: transit-reliability
+    runtime: node
+    plan: free
+    buildCommand: npm ci && npm --prefix frontend ci --include=dev && npm --prefix frontend run build
+    startCommand: npm run api
+    healthCheckPath: /health
+    envVars:
+      - key: DATABASE_URL
+        sync: false # you enter your Neon connection string in the Render dashboard
+      - key: AGENCY
+        value: capmetro
+      - key: NODE_VERSION
+        value: "24"

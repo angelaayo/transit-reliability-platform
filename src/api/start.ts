@@ -5,8 +5,9 @@
 import { pool } from "../db/pool.js";
 import { buildServer } from "./server.js";
 
-const port = Number(process.env.API_PORT ?? 3000);
-const host = process.env.API_HOST ?? "127.0.0.1";
+// Hosts (e.g. Render) inject PORT and need the process bound to 0.0.0.0.
+const port = Number(process.env.PORT ?? process.env.API_PORT ?? 3000);
+const host = process.env.API_HOST ?? "0.0.0.0";
 
 const app = buildServer({ pool, logger: true });
 

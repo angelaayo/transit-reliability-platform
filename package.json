@@ -23,11 +23,13 @@
     "prune": "tsx src/ops/prune.ts"
   },
   "dependencies": {
+    "@fastify/static": "^11.0.0",
     "csv-parse": "^7.0.3",
     "fastify": "^5.12.10",
     "fflate": "^0.8.4",
     "gtfs-realtime-bindings": "^2.2.0",
-    "pg": "^8.23.1"
+    "pg": "^8.23.1",
+    "tsx": "^4.23.16"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
@@ -35,7 +37,6 @@
     "eslint": "^10.17.0",
     "eslint-config-prettier": "^10.2.0",
     "prettier": "^3.10.2",
-    "tsx": "^4.23.16",
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.75.0"
   }

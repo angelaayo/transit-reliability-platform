@@ -7,7 +7,10 @@
  * database does the heavy lifting; the API validates input, shapes output, and
  * keeps coverage/limitations on the wire (see METHODOLOGY.md).
  */
+import { existsSync } from "node:fs";
+import { join } from "node:path";
 import Fastify, { type FastifyInstance, type FastifyError } from "fastify";
+import fastifyStatic from "@fastify/static";
 import type { Pool } from "pg";
 import { getAgencies, getRoutes } from "../catalog.js";
 import {
@@ -167,6 +170,15 @@ export function buildServer({ pool, logger = false }: BuildOptions): FastifyInst
       return list(page, { limit, offset });
     },
   );
+
+  // Serve the built dashboard from the same origin when it exists (production).
+  // The explicit API routes above take precedence; everything else falls to the
+  // static files (index.html at "/"). In dev/CI the build is absent, so this is
+  // a no-op and the API runs alone.
+  const distDir = join(process.cwd(), "frontend", "dist");
+  if (existsSync(join(distDir, "index.html"))) {
+    void app.register(fastifyStatic, { root: distDir });
+  }
 
   return app;
 }
