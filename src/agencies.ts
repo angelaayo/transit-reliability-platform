@@ -5,6 +5,8 @@
  */
 export interface AgencyAdapter {
   key: string;
+  /** GTFS static schedule zip (agencies, routes, stops, trips, stop_times). */
+  gtfsStaticUrl: string;
   /** GTFS-Realtime VehiclePositions feed (binary protobuf, no key for CapMetro). */
   vehiclePositionsUrl: string;
 }
@@ -12,6 +14,8 @@ export interface AgencyAdapter {
 const ADAPTERS: Record<string, AgencyAdapter> = {
   capmetro: {
     key: "capmetro",
+    // data.texas.gov "capmetro.zip"; 303-redirects to signed S3, so follow redirects.
+    gtfsStaticUrl: "https://data.texas.gov/download/r4v4-vz24/application/zip",
     vehiclePositionsUrl: "https://data.texas.gov/download/eiei-9rpf/application%2Foctet-stream",
   },
 };

@@ -1,7 +1,9 @@
 /**
  * Ingest a static GTFS zip into the schedule schema.
  *
- * Usage: npm run ingest:static -- <path-to-gtfs.zip>
+ * Usage:
+ *   npm run ingest:static                     # download the agency's feed (AGENCY env)
+ *   npm run ingest:static -- <path-to.zip>    # import a local zip
  *
  * Properties:
  *  - Idempotent: a zip whose bytes were already imported is skipped.
@@ -11,9 +13,12 @@
  *    composite foreign keys are satisfiable.
  */
 import path from "node:path";
+import { mkdtemp, writeFile, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
 import type { PoolClient } from "pg";
 import { pool } from "../db/pool.js";
 import { config } from "../config.js";
+import { getAdapter } from "../agencies.js";
 import { GtfsArchive } from "../gtfs/archive.js";
 import {
   optText,
@@ -308,16 +313,38 @@ function reqInt(value: string | undefined, field: string): number {
   return n;
 }
 
-const zipPath = process.argv[2];
-if (!zipPath) {
-  console.error("Usage: npm run ingest:static -- <path-to-gtfs.zip>");
-  process.exitCode = 1;
-} else {
-  ingest(zipPath)
-    .then(() => pool.end())
-    .catch((err: unknown) => {
-      console.error(`Ingest failed: ${err instanceof Error ? err.message : String(err)}`);
-      void pool.end();
-      process.exitCode = 1;
-    });
+/** Download the agency's static GTFS feed to a temp file; returns [path, cleanup]. */
+async function downloadFeed(): Promise<[string, () => Promise<void>]> {
+  const url = getAdapter(config.agency).gtfsStaticUrl;
+  console.log(`Downloading ${config.agency} static GTFS from ${url} ...`);
+  const res = await fetch(url, { redirect: "follow" });
+  if (!res.ok) throw new Error(`Download failed: HTTP ${res.status} ${res.statusText}`);
+  const bytes = Buffer.from(await res.arrayBuffer());
+  const dir = await mkdtemp(path.join(tmpdir(), "gtfs-"));
+  const zipPath = path.join(dir, `${config.agency}.zip`);
+  await writeFile(zipPath, bytes);
+  console.log(`Saved ${(bytes.length / 1e6).toFixed(1)} MB to ${zipPath}`);
+  return [zipPath, () => rm(dir, { recursive: true, force: true })];
 }
+
+async function main(): Promise<void> {
+  const argPath = process.argv[2];
+  if (argPath) {
+    await ingest(argPath);
+    return;
+  }
+  const [zipPath, cleanup] = await downloadFeed();
+  try {
+    await ingest(zipPath);
+  } finally {
+    await cleanup();
+  }
+}
+
+main()
+  .then(() => pool.end())
+  .catch((err: unknown) => {
+    console.error(`Ingest failed: ${err instanceof Error ? err.message : String(err)}`);
+    void pool.end();
+    process.exitCode = 1;
+  });
