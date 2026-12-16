@@ -15,11 +15,12 @@ import { config } from "../config.js";
 import { getAdapter } from "../agencies.js";
 import { log } from "../log.js";
 import { fetchFeed } from "./feed.js";
-import { extractObservations, insertObservations } from "./observations.js";
+import { extractObservations, insertObservations, getLastFeedTimestamp } from "./observations.js";
 
 const POLL_MS = 15_000; // matches CapMetro's measured ~15s refresh
 const FETCH_TIMEOUT_MS = 15_000;
 const STALE_AFTER_MS = 90_000; // warn if the feed timestamp stops advancing this long
+const GAP_WARN_SECONDS = 120; // a jump larger than this between stored snapshots = a coverage gap
 const INITIAL_BACKOFF_MS = 5_000;
 const MAX_BACKOFF_MS = 300_000;
 
@@ -50,7 +51,15 @@ async function main(): Promise<void> {
   process.on("SIGINT", () => stop("SIGINT"));
   process.on("SIGTERM", () => stop("SIGTERM"));
 
-  let lastFeedTs: number | null = null;
+  // Restart recovery: resume from the newest snapshot already stored, so a
+  // restart doesn't lose our place and we can detect a gap in coverage.
+  let lastFeedTs: number | null = await getLastFeedTimestamp(pool, adapter.key);
+  if (lastFeedTs !== null) {
+    log.info("resuming from stored snapshot", {
+      lastFeedTimestamp: lastFeedTs,
+      ageSeconds: Math.round(Date.now() / 1000 - lastFeedTs),
+    });
+  }
   let lastChangeAt = Date.now();
   let staleWarned = false;
   let failures = 0;
@@ -77,6 +86,15 @@ async function main(): Promise<void> {
           staleWarned = true;
         }
       } else {
+        // Coverage gap: the feed jumped well past our last snapshot (an outage,
+        // our downtime, or the agency's). Surface it so gaps are visible, not silent.
+        if (lastFeedTs !== null && feedTimestamp - lastFeedTs > GAP_WARN_SECONDS) {
+          log.warn("coverage gap detected", {
+            previousFeedTimestamp: lastFeedTs,
+            feedTimestamp,
+            gapSeconds: feedTimestamp - lastFeedTs,
+          });
+        }
         const inserted = await insertObservations(pool, rows);
         snapshotsStored++;
         rowsStored += inserted;

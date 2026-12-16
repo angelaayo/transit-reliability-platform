@@ -146,3 +146,20 @@ export async function insertObservations(
   );
   return result.rowCount ?? 0;
 }
+
+/**
+ * The newest stored feed timestamp for an agency, or null if none. The collector
+ * reads this on startup so that after a restart it resumes from where it left
+ * off (and can tell whether there was a coverage gap) instead of starting blind.
+ */
+export async function getLastFeedTimestamp(
+  db: Pool | PoolClient,
+  agency: string,
+): Promise<number | null> {
+  const { rows } = await db.query<{ max: string | null }>(
+    `SELECT max(feed_timestamp) AS max FROM vehicle_observation WHERE agency = $1`,
+    [agency],
+  );
+  const max = rows[0]?.max;
+  return max === null || max === undefined ? null : Number(max);
+}

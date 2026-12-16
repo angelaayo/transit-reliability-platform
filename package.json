@@ -19,7 +19,8 @@
     "db:migrate": "tsx src/db/migrate.ts",
     "ingest:static": "tsx src/ingest/static.ts",
     "collect": "tsx src/realtime/collect.ts",
-    "api": "tsx src/api/start.ts"
+    "api": "tsx src/api/start.ts",
+    "prune": "tsx src/ops/prune.ts"
   },
   "dependencies": {
     "csv-parse": "^7.0.3",

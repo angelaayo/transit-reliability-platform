@@ -11,11 +11,22 @@ future adapter (realtime gated; access request may never be answered) — a nice
 comes, not a dependency. Goal is a well-engineered, interview-defensible project — see `CLAUDE.md`.
 
 ## Current phase
-**Iteration 6 DONE — React dashboard over the API. Next: Iteration 7 (hardening/deploy — PAUSES for Angela).**
-Sequence: … → Iteration 4 ✅ → Iteration 5 ✅ → **Iteration 6 ✅** → Iteration 7 (hardening + deploy;
-deploy step waits for Angela's go-ahead + hosting choice). Build follows `development-roadmap.md`.
+**Iteration 7 IN PROGRESS — hardening + CI + docs DONE; DEPLOY awaits Angela.**
+Sequence: … → Iteration 5 ✅ → Iteration 6 ✅ → **Iteration 7: hardening/CI/docs ✅, deploy ⏸ (needs
+Angela's hosting decision).** Build follows `development-roadmap.md`. This is the only remaining step.
 
 ## Completed milestones
+- **Iteration 7 hardening (2026-12-16): CI, collector resilience, retention, docs.** **CI**
+  (`.github/workflows/ci.yml`): backend job runs migrate + typecheck/lint/format/test against a real
+  Postgres 17 service; frontend job runs typecheck/test/build. Made the **API tests hermetic** (seed
+  their own `apitest` fixture + clean up) so they pass on a fresh CI DB, not just a locally-populated
+  one. **Collector hardening**: restart recovery (resumes from the newest stored snapshot via
+  `getLastFeedTimestamp`) + **coverage-gap warning** when the feed jumps >120s past the last snapshot.
+  **Retention**: `src/ops/retention.ts` `pruneObservations` + `npm run prune` (RETENTION_DAYS, default
+  90) — resolves the open retention decision (keep raw for a window; persist a daily summary before
+  pruning = documented follow-up). **Docs**: README rewritten (architecture diagram, full-pipeline
+  run-book, data sources/licenses, limitations), `.env.example` extended (API/collect vars). Tests
+  28 backend + 9 frontend, all PASS. **Remaining: deploy (awaits Angela's hosting decision).**
 - **Iteration 6 done (2026-12-16): frontend dashboard.** Primary user decided: **a rider deciding if a
   route is dependable** (planner = secondary). Stack: **React 19 + Vite + TypeScript** in a self-contained
   `frontend/` package (own tooling; excluded from root eslint/prettier). Views: routes ranked worst-OTP-
@@ -130,14 +141,17 @@ deploy step waits for Angela's go-ahead + hosting choice). Build follows `develo
 4. DART access — awaiting reply to the request email (`docs/feasibility/dart-access-request-email.md`).
 
 ## Immediate next step
-Iteration 6 ✅ (React dashboard, end-to-end verified). **Next: Iteration 7 — hardening, testing,
-deployment & documentation.** Non-deploy hardening (config/secrets hygiene, health/readiness, error
-handling, retention/perf, more tests, top-level README/run docs) can proceed; **the actual deploy
-(hosting the DB + always-on collector + API + frontend) PAUSES for Angela** — it's outward-facing and
-likely involves a hosting choice and possibly paid tiers. Present options (and cost) and wait.
+Iteration 7 hardening/CI/docs ✅. **Only remaining step: DEPLOY — paused for Angela's decision.** Needs
+a hosting choice (managed Postgres + always-on collector + API + static frontend) and acceptance that
+always-on hosting may cost money or sit on free tiers that sleep. Options to present: (a) all-free-tier
+(e.g. Neon Postgres + a free-tier host for collector/API + static host for the frontend; caveat: free
+tiers sleep, which breaks always-on collection), (b) a cheap always-on VM running everything via
+docker-compose, (c) stay local-only and demo from the laptop. Present trade-offs + cost, then deploy.
 
 ## Decisions still open
-- Raw-snapshot retention vs. event-only storage.
+- ~~Raw-snapshot retention vs. event-only storage.~~ **Resolved (2026-12-16): keep raw for a window
+  (`npm run prune`, RETENTION_DAYS default 90); persist a daily reliability summary before pruning =
+  documented follow-up so long-term trends survive without keeping every row.**
 - Prototype scope (likely one rail line + a few bus routes first).
 - ~~Repo name / framing~~ **Resolved (2026-12-15): renamed to `transit-reliability-platform`**
   (agency-neutral; matches the package name). DART/DFW is now an optional future adapter, not the framing.
