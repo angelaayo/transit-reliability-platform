@@ -48,3 +48,5 @@ jobs:
         if: steps.guard.outputs.configured == 'true'
       - run: npm run collect # bounded by COLLECT_MAX_SNAPSHOTS, so it exits on its own
         if: steps.guard.outputs.configured == 'true'
+      - run: npm run refresh:metrics # update the route summary with the new snapshot
+        if: steps.guard.outputs.configured == 'true'
