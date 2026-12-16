@@ -1,0 +1,50 @@
+name: Collect snapshot
+
+# Grabs ONE vehicle-positions snapshot on a schedule and stores it in the cloud
+# database. Hourly keeps us inside a private repo's free Actions minutes while
+# still sampling reliability across the whole day. Reliability data accumulates
+# from these samples; gaps between them are expected and shown honestly in the UI.
+#
+# Dormant until set up: add a repository secret named DATABASE_URL (your Neon
+# connection string). Until then the job runs and exits cleanly without doing
+# anything, so there are no failure emails.
+
+on:
+  schedule:
+    - cron: "0 * * * *" # top of every hour (UTC)
+  workflow_dispatch: {} # also runnable by hand from the Actions tab
+
+concurrency:
+  group: collect
+  cancel-in-progress: false
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    env:
+      AGENCY: capmetro
+      COLLECT_MAX_SNAPSHOTS: "1" # fetch until one new snapshot is stored, then stop
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+    steps:
+      - name: Check configuration
+        id: guard
+        run: |
+          if [ -z "$DATABASE_URL" ]; then
+            echo "No DATABASE_URL secret set yet — skipping (add your Neon connection string to enable)."
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@v4
+        if: steps.guard.outputs.configured == 'true'
+      - uses: actions/setup-node@v4
+        if: steps.guard.outputs.configured == 'true'
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+        if: steps.guard.outputs.configured == 'true'
+      - run: npm run db:migrate # idempotent: ensures the schema exists in Neon
+        if: steps.guard.outputs.configured == 'true'
+      - run: npm run collect # bounded by COLLECT_MAX_SNAPSHOTS, so it exits on its own
+        if: steps.guard.outputs.configured == 'true'
