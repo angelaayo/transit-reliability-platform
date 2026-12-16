@@ -1,6 +1,7 @@
 /**
- * The overview: routes ranked worst-OTP-first, each with its distribution and
- * coverage. This is the rider's entry point — "which routes are dependable?"
+ * The overview: routes ranked worst-OTP-first, each a card with clear hierarchy
+ * (route + on-time %, then its distribution, then median + coverage). This is
+ * the rider's entry point — "which routes are dependable?"
  */
 import type { RouteReliability } from "../api";
 import { formatDelay } from "../format";
@@ -25,17 +26,21 @@ export function RouteList({
         <li key={r.routeId}>
           <button
             type="button"
-            className={r.routeId === selectedRouteId ? "route-row selected" : "route-row"}
+            className={r.routeId === selectedRouteId ? "route-card selected" : "route-card"}
             aria-pressed={r.routeId === selectedRouteId}
             onClick={() => onSelect(r.routeId)}
           >
-            <span className="route-name">Route {r.routeId}</span>
-            <span className="route-otp">{r.otpPct}% on time</span>
+            <div className="route-card-top">
+              <span className="route-title">Route {r.routeId}</span>
+              <span className="route-otp">
+                <strong>{r.otpPct}%</strong> on time
+              </span>
+            </div>
             <DistributionBar earlyN={r.earlyN} onTimeN={r.onTimeN} lateN={r.lateN} />
-            <span className="route-median" title="median delay">
-              med {formatDelay(r.p50DelaySecs)}
-            </span>
-            <CoverageBadge sampleSize={r.sampleSize} lowCoverage={r.lowCoverage} />
+            <div className="route-card-meta">
+              <span>median {formatDelay(r.p50DelaySecs)}</span>
+              <CoverageBadge sampleSize={r.sampleSize} lowCoverage={r.lowCoverage} />
+            </div>
           </button>
         </li>
       ))}

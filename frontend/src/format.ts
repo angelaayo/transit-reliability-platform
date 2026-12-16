@@ -32,3 +32,15 @@ const DOW = ["", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 export function dowLabel(dow: number): string {
   return DOW[dow] ?? String(dow);
 }
+
+/** Relative "how long ago" label for the data-freshness indicator. */
+export function timeAgo(from: Date, now: Date = new Date()): string {
+  const s = Math.max(0, Math.round((now.getTime() - from.getTime()) / 1000));
+  if (s < 10) return "just now";
+  if (s < 60) return `${s}s ago`;
+  const m = Math.floor(s / 60);
+  if (m < 60) return `${m} min ago`;
+  const h = Math.floor(m / 60);
+  if (h < 24) return `${h} h ago`;
+  return `${Math.floor(h / 24)} d ago`;
+}

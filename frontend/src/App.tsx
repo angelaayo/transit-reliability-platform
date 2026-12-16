@@ -1,9 +1,11 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { api, type RouteReliability } from "./api";
+import { timeAgo } from "./format";
 import { RouteList } from "./components/RouteList";
 import { RouteDetail } from "./components/RouteDetail";
 
 const AGENCY = "capmetro";
+const POLL_MS = 120_000; // quiet background refresh; metrics are slow-moving aggregates
 
 export function App() {
   const [routes, setRoutes] = useState<RouteReliability[]>([]);
@@ -11,26 +13,64 @@ export function App() {
   const [error, setError] = useState("");
   const [includeLowCoverage, setIncludeLowCoverage] = useState(true);
   const [selected, setSelected] = useState<string | null>(null);
+  const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
+  const [now, setNow] = useState(() => new Date());
+  const alive = useRef(true);
 
   useEffect(() => {
-    let cancelled = false;
-    setState("loading");
-    api
-      .routeReliability(AGENCY, includeLowCoverage)
-      .then((res) => {
-        if (cancelled) return;
-        setRoutes(res.data);
-        setState("ready");
-      })
-      .catch((e: unknown) => {
-        if (cancelled) return;
-        setError(e instanceof Error ? e.message : "Failed to load routes");
-        setState("error");
-      });
+    alive.current = true;
     return () => {
-      cancelled = true;
+      alive.current = false;
     };
-  }, [includeLowCoverage]);
+  }, []);
+
+  const load = useCallback(
+    async (silent: boolean) => {
+      if (!silent) setState("loading");
+      try {
+        const res = await api.routeReliability(AGENCY, includeLowCoverage);
+        if (!alive.current) return;
+        setRoutes(res.data);
+        setLastUpdated(new Date());
+        setState("ready");
+      } catch (e: unknown) {
+        if (!alive.current) return;
+        // a silent (background) refresh shouldn't blow away a good screen
+        if (!silent) {
+          setError(e instanceof Error ? e.message : "Failed to load routes");
+          setState("error");
+        }
+      }
+    },
+    [includeLowCoverage],
+  );
+
+  // (re)load on mount and whenever the low-coverage toggle changes
+  useEffect(() => {
+    void load(false);
+  }, [load]);
+
+  // keep it fresh without a manual refresh: on tab focus + a quiet poll
+  useEffect(() => {
+    const refresh = (): void => void load(true);
+    const onVisible = (): void => {
+      if (document.visibilityState === "visible") refresh();
+    };
+    window.addEventListener("focus", refresh);
+    document.addEventListener("visibilitychange", onVisible);
+    const poll = setInterval(refresh, POLL_MS);
+    return () => {
+      window.removeEventListener("focus", refresh);
+      document.removeEventListener("visibilitychange", onVisible);
+      clearInterval(poll);
+    };
+  }, [load]);
+
+  // tick so the "data as of" label stays current between refreshes
+  useEffect(() => {
+    const t = setInterval(() => setNow(new Date()), 30_000);
+    return () => clearInterval(t);
+  }, []);
 
   const selectedRoute = routes.find((r) => r.routeId === selected) ?? null;
   const lowCov = routes.filter((r) => r.lowCoverage).length;
@@ -57,6 +97,15 @@ export function App() {
         {state === "ready" && lowCov > 0 && (
           <span className="muted">
             {lowCov} of {routes.length} shown are low-coverage (treat as indicative).
+          </span>
+        )}
+        <span className="controls-spacer" />
+        {lastUpdated && (
+          <span className="freshness">
+            data as of {timeAgo(lastUpdated, now)}
+            <button type="button" className="refresh-btn" onClick={() => void load(true)}>
+              Refresh
+            </button>
           </span>
         )}
       </div>
