@@ -11,11 +11,19 @@ future adapter (realtime gated; access request may never be answered) — a nice
 comes, not a dependency. Goal is a well-engineered, interview-defensible project — see `CLAUDE.md`.
 
 ## Current phase
-**Iteration 7 IN PROGRESS — hardening + CI + docs DONE; DEPLOY awaits Angela.**
-Sequence: … → Iteration 5 ✅ → Iteration 6 ✅ → **Iteration 7: hardening/CI/docs ✅, deploy ⏸ (needs
-Angela's hosting decision).** Build follows `development-roadmap.md`. This is the only remaining step.
+**Iteration 7 — hardening/CI/docs ✅ and cloud DATA PIPELINE LIVE. Optional remaining: host API+frontend.**
+Sequence: … → Iteration 6 ✅ → **Iteration 7 ✅ (data pipeline deployed).** Neon (free account, Angela's)
+holds the schema; the hourly GitHub Actions cron collects CapMetro snapshots into it automatically.
+Only optional step left: host the API + dashboard at a public URL (reads from Neon).
 
 ## Completed milestones
+- **Deploy — cloud data pipeline LIVE (2026-12-16).** Angela created a free **Neon** (Lakebase Postgres)
+  project — plain Postgres only, no add-on services — and set its pooled connection string as the repo
+  secret `DATABASE_URL` herself (never shared in chat). First manual `collect.yml` run applied all 4
+  migrations to Neon and stored a live snapshot (372 vehicles / 372 rows). The **hourly cron is now
+  active** and collects automatically; no 72h fuse (real account, not claimable). Remaining optional:
+  host the API + frontend at a public URL (reads Neon) for a shareable dashboard. Note: local dev still
+  points at the local Docker DB; to view Neon data locally, set DATABASE_URL to the Neon string in .env.
 - **Iteration 7 hardening (2026-12-16): CI, collector resilience, retention, docs.** **CI**
   (`.github/workflows/ci.yml`): backend job runs migrate + typecheck/lint/format/test against a real
   Postgres 17 service; frontend job runs typecheck/test/build. Made the **API tests hermetic** (seed
@@ -141,12 +149,11 @@ Angela's hosting decision).** Build follows `development-roadmap.md`. This is th
 4. DART access — awaiting reply to the request email (`docs/feasibility/dart-access-request-email.md`).
 
 ## Immediate next step
-Iteration 7 hardening/CI/docs ✅. **Only remaining step: DEPLOY — paused for Angela's decision.** Needs
-a hosting choice (managed Postgres + always-on collector + API + static frontend) and acceptance that
-always-on hosting may cost money or sit on free tiers that sleep. Options to present: (a) all-free-tier
-(e.g. Neon Postgres + a free-tier host for collector/API + static host for the frontend; caveat: free
-tiers sleep, which breaks always-on collection), (b) a cheap always-on VM running everything via
-docker-compose, (c) stay local-only and demo from the laptop. Present trade-offs + cost, then deploy.
+Core project COMPLETE; cloud collection LIVE on Neon (hourly cron). **Nothing required next** — data
+accumulates on its own; revisit in ~a week (≈2026-12-23) as the dashboard fills out. **Optional when
+wanted:** (1) host API + frontend at a public URL (reads Neon) for a shareable link; (2) dashboard
+search/sort/filters; (3) auto-refresh freshness is already shipped. Monitor the hourly cron occasionally
+(Actions tab) to confirm it keeps collecting.
 
 ## Future enhancements (deferred)
 - **Dashboard search / sort / filters** — revisit ~2026-12-23, once the cron has accumulated enough
