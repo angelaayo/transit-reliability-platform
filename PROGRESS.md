@@ -11,11 +11,22 @@ future adapter (realtime gated; access request may never be answered) — a nice
 comes, not a dependency. Goal is a well-engineered, interview-defensible project — see `CLAUDE.md`.
 
 ## Current phase
-**Iteration 4 DONE — reliability metrics (OTP, percentiles, slices) computed. Next: Iteration 5 (API).**
-Sequence: … → Iteration 2 ✅ → Iteration 3 ✅ → **Iteration 4 ✅** → Iteration 5 (backend API) →
-6 (frontend) → 7 (hardening/deploy — pauses for Angela). Build follows `development-roadmap.md`.
+**Iteration 5 DONE — typed HTTP API over the metrics. Next: Iteration 6 (frontend).**
+Sequence: … → Iteration 3 ✅ → Iteration 4 ✅ → **Iteration 5 ✅** → Iteration 6 (frontend) →
+7 (hardening/deploy — pauses for Angela). Build follows `development-roadmap.md`.
 
 ## Completed milestones
+- **Iteration 5 done (2026-12-16): backend API.** Framework decision: **Fastify** (first-class TS,
+  built-in JSON-schema input validation, pino logging; minimal, not microservices) — adds no new audit
+  advisories beyond the pre-existing build-only ones. `src/api/server.ts` `buildServer({pool})` returns
+  a Fastify app (tested via `.inject()`, no socket); `start.ts` = `npm run api` (API_HOST/PORT, graceful
+  shutdown). Endpoints serve the **pre-aggregated views** (not raw rows): `/health`, `/agencies`,
+  `/agencies/:a/routes`, `/agencies/:a/reliability/routes` (`includeLowCoverage`), per-route
+  `/reliability/time-of-day` & `/day-of-week`, paginated `/agencies/:a/reliability/stops`. Consistent
+  envelopes (`{data,meta}` / `{error}`), `meta.lowCoverageCount` keeps coverage honesty on the wire,
+  schema-validated input → clean 400, unknown agency → 404, no internal-error leakage. Shared types in
+  `src/api/types.ts` (frontend will import). Docs in **`API.md`**. 8 inject tests (+ live boot smoke
+  check) → 25 tests total, all PASS. Known simplification: stop pagination slices in-app (data small).
 - **Iteration 4 done (2026-12-16): reliability metrics & methodology.** Decisions: arrival = **earliest
   STOPPED_AT** sample (collapse ~15s snapshots to one arrival per trip/stop); **on-time window −1/+5 min**
   (−60s..+300s); **exclude origin stop** (layover noise); report the **distribution** (p50/p90 + early/
@@ -107,11 +118,11 @@ Sequence: … → Iteration 2 ✅ → Iteration 3 ✅ → **Iteration 4 ✅** �
 4. DART access — awaiting reply to the request email (`docs/feasibility/dart-access-request-email.md`).
 
 ## Immediate next step
-Iteration 4 ✅ (metrics computed + methodology documented + tested). **Next: Iteration 5 — backend API.**
-Expose the metric views (route / tod / dow / stop reliability) via a typed, documented HTTP API so a
-frontend can consume reliability data without touching the DB. Running in delegation mode: build +
-commit/push each of Iter 5 and 6, update Angela at the end of each; **pause for Angela at Iter 7's
-actual deploy** (outward-facing + possible paid hosting).
+Iteration 5 ✅ (typed Fastify API over the metric views + docs + tests). **Next: Iteration 6 — frontend
+& visualization.** Build an interface that makes the reliability findings understandable (route list →
+route detail with OTP, delay distribution, time-of-day/day-of-week slices), consuming the API and the
+shared types, surfacing coverage/low-data honestly. Delegation mode: build + commit/push, update Angela
+at the end; **pause for Angela at Iter 7's actual deploy** (outward-facing + possible paid hosting).
 
 ## Decisions still open
 - Raw-snapshot retention vs. event-only storage.
