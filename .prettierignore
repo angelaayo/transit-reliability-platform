@@ -3,6 +3,9 @@ dist/
 node_modules/
 package-lock.json
 
+# The frontend is a self-contained package with its own tooling.
+frontend/
+
 # Prose docs are hand-maintained; Prettier governs code and config, not prose.
 *.md
 docs/

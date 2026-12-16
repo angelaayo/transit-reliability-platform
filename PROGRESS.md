@@ -11,11 +11,23 @@ future adapter (realtime gated; access request may never be answered) — a nice
 comes, not a dependency. Goal is a well-engineered, interview-defensible project — see `CLAUDE.md`.
 
 ## Current phase
-**Iteration 5 DONE — typed HTTP API over the metrics. Next: Iteration 6 (frontend).**
-Sequence: … → Iteration 3 ✅ → Iteration 4 ✅ → **Iteration 5 ✅** → Iteration 6 (frontend) →
-7 (hardening/deploy — pauses for Angela). Build follows `development-roadmap.md`.
+**Iteration 6 DONE — React dashboard over the API. Next: Iteration 7 (hardening/deploy — PAUSES for Angela).**
+Sequence: … → Iteration 4 ✅ → Iteration 5 ✅ → **Iteration 6 ✅** → Iteration 7 (hardening + deploy;
+deploy step waits for Angela's go-ahead + hosting choice). Build follows `development-roadmap.md`.
 
 ## Completed milestones
+- **Iteration 6 done (2026-12-16): frontend dashboard.** Primary user decided: **a rider deciding if a
+  route is dependable** (planner = secondary). Stack: **React 19 + Vite + TypeScript** in a self-contained
+  `frontend/` package (own tooling; excluded from root eslint/prettier). Views: routes ranked worst-OTP-
+  first (distribution bar + coverage), and a route detail (headline OTP, early/on-time/late distribution,
+  breakdowns by time-of-day / day-of-week / least-reliable stops). **No charting lib** — hand-drawn CSS
+  bars (avoids chart-junk); **no map** (doesn't earn its place for the rider question; PostGIS stays
+  deferred). Coverage honesty throughout (`n=`, "low data" flags, p90 "bad tail", on-time-window footnote).
+  API client in `src/api.ts` (types mirror backend `src/api/types.ts`; shared-types package = later
+  refinement). Loading/empty/error states at app + detail. Dev proxies `/api`→:3000 (no CORS). Vitest +
+  Testing Library: 9 tests (api client parse/error, DistributionBar, RouteList, App integration w/ mocked
+  api) + production `vite build` OK. Verified end-to-end live: real data served through the Vite proxy
+  from the running API. `frontend/README.md` has run steps.
 - **Iteration 5 done (2026-12-16): backend API.** Framework decision: **Fastify** (first-class TS,
   built-in JSON-schema input validation, pino logging; minimal, not microservices) — adds no new audit
   advisories beyond the pre-existing build-only ones. `src/api/server.ts` `buildServer({pool})` returns
@@ -118,11 +130,11 @@ Sequence: … → Iteration 3 ✅ → Iteration 4 ✅ → **Iteration 5 ✅** �
 4. DART access — awaiting reply to the request email (`docs/feasibility/dart-access-request-email.md`).
 
 ## Immediate next step
-Iteration 5 ✅ (typed Fastify API over the metric views + docs + tests). **Next: Iteration 6 — frontend
-& visualization.** Build an interface that makes the reliability findings understandable (route list →
-route detail with OTP, delay distribution, time-of-day/day-of-week slices), consuming the API and the
-shared types, surfacing coverage/low-data honestly. Delegation mode: build + commit/push, update Angela
-at the end; **pause for Angela at Iter 7's actual deploy** (outward-facing + possible paid hosting).
+Iteration 6 ✅ (React dashboard, end-to-end verified). **Next: Iteration 7 — hardening, testing,
+deployment & documentation.** Non-deploy hardening (config/secrets hygiene, health/readiness, error
+handling, retention/perf, more tests, top-level README/run docs) can proceed; **the actual deploy
+(hosting the DB + always-on collector + API + frontend) PAUSES for Angela** — it's outward-facing and
+likely involves a hosting choice and possibly paid tiers. Present options (and cost) and wait.
 
 ## Decisions still open
 - Raw-snapshot retention vs. event-only storage.
