@@ -1,6 +1,6 @@
 # Transit Reliability Platform
 
-_Last updated: 2026-12-15_
+_Last updated: 2026-12-16_
 
 ## What this project is
 Analyze public-transit reliability: compare **scheduled** service (GTFS static) against
@@ -11,11 +11,24 @@ future adapter (realtime gated; access request may never be answered) — a nice
 comes, not a dependency. Goal is a well-engineered, interview-defensible project — see `CLAUDE.md`.
 
 ## Current phase
-**Iteration 3 DONE — observations matched to the schedule (delay computed). Next: Iteration 4 (metrics).**
-Sequence: … → roadmap ✅ → Iteration 0 ✅ → Iteration 1 ✅ → Iteration 2 ✅ → **Iteration 3 ✅** →
-Iteration 4 (aggregate delays into reliability metrics). Build follows `development-roadmap.md`.
+**Iteration 4 DONE — reliability metrics (OTP, percentiles, slices) computed. Next: Iteration 5 (API).**
+Sequence: … → Iteration 2 ✅ → Iteration 3 ✅ → **Iteration 4 ✅** → Iteration 5 (backend API) →
+6 (frontend) → 7 (hardening/deploy — pauses for Angela). Build follows `development-roadmap.md`.
 
 ## Completed milestones
+- **Iteration 4 done (2026-12-16): reliability metrics & methodology.** Decisions: arrival = **earliest
+  STOPPED_AT** sample (collapse ~15s snapshots to one arrival per trip/stop); **on-time window −1/+5 min**
+  (−60s..+300s); **exclude origin stop** (layover noise); report the **distribution** (p50/p90 + early/
+  on-time/late split), not just a mean; **every aggregate carries sample_size + a `low_coverage` (<20)
+  flag** — thin data is flagged, never hidden. Migration `004`: `v_stop_arrival` (DISTINCT ON earliest),
+  **materialized** `mv_reliability_by_route` (headline, with refresh fn), plain views by time-of-day /
+  day-of-week / stop. Time-of-day uses scheduled local hour; day-of-week uses **service date** so
+  after-midnight (≥24:00) trips attribute to the right day. Typed readers `src/metrics/reliability.ts`
+  (+ `refreshRouteReliability`). Methodology written to **`METHODOLOGY.md`** (tracked). DB-backed tests
+  (txn+ROLLBACK for plain views; smoke test for the mv) assert collapse, classification, p50/p90,
+  origin exclusion, after-midnight DOW. All checks PASS (17 tests). Real data sanity (one evening, all
+  low-coverage): e.g. route 1 ≈ 40% OTP / p90 +584s; route 10 ≈ 88% OTP — numbers sharpen as the
+  collector runs across more days.
 - **Iteration 3 done (2026-12-14): matching layer (observation → schedule → delay).** Decision:
   a **SQL view** `v_stop_observation` (migration `003`), NOT a materialized table — stores nothing,
   always in sync, one source of truth; materialize later in Iter 4 only if slow. The view joins
@@ -94,12 +107,11 @@ Iteration 4 (aggregate delays into reliability metrics). Build follows `developm
 4. DART access — awaiting reply to the request email (`docs/feasibility/dart-access-request-email.md`).
 
 ## Immediate next step
-Iteration 3 ✅ (view matches observations → schedule, delay computed + tested). **Next: Iteration 4 —
-reliability metrics.** Aggregate `delay_seconds` into on-time performance (define OTP window, e.g.
-−1/+5 min), percentiles, and slices by route / stop / time-of-day / day-of-week; collapse the many
-snapshots per stop into one observed arrival per (trip, service_date, stop); **exclude/downweight the
-origin stop** (layover noise, see Iter 3 finding); likely a materialized summary table + typed readers
-+ tests. Also pending: commit + push Iteration 3 (needs your OK; docs/ stays unpushed).
+Iteration 4 ✅ (metrics computed + methodology documented + tested). **Next: Iteration 5 — backend API.**
+Expose the metric views (route / tod / dow / stop reliability) via a typed, documented HTTP API so a
+frontend can consume reliability data without touching the DB. Running in delegation mode: build +
+commit/push each of Iter 5 and 6, update Angela at the end of each; **pause for Angela at Iter 7's
+actual deploy** (outward-facing + possible paid hosting).
 
 ## Decisions still open
 - Raw-snapshot retention vs. event-only storage.
