@@ -10,7 +10,9 @@ jobs:
     runs-on: ubuntu-latest
     services:
       postgres:
-        image: postgres:17
+        # Pulled from the AWS ECR public mirror of Docker Hub to dodge Docker
+        # Hub's unauthenticated pull rate limit (HTTP 429) on CI runners.
+        image: public.ecr.aws/docker/library/postgres:17
         env:
           POSTGRES_USER: transit
           POSTGRES_PASSWORD: transit
