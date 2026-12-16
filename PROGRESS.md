@@ -148,6 +148,16 @@ always-on hosting may cost money or sit on free tiers that sleep. Options to pre
 tiers sleep, which breaks always-on collection), (b) a cheap always-on VM running everything via
 docker-compose, (c) stay local-only and demo from the laptop. Present trade-offs + cost, then deploy.
 
+## Future enhancements (deferred)
+- **Dashboard search / sort / filters** — revisit ~2026-12-23, once the cron has accumulated enough
+  data that the route list is worth filtering (e.g. "show only low-reliability routes"). Angela saw
+  the dashboard 2026-12-16 and was happy to leave it as-is until then.
+- **Auto-refresh + "data as of <time>" freshness indicator** — small, architecture-friendly (poll on
+  tab focus); the honest version of "live" (WebSockets rejected: metrics are slow-moving aggregates
+  and the free-tier hosts sleep). Not yet built.
+- **Live vehicle map (via SSE)** — the genuinely real-time, fast-moving layer; a separate feature from
+  reliability analysis. Only if the live-tracking angle is ever wanted (would need an always-on host).
+
 ## Decisions still open
 - ~~Raw-snapshot retention vs. event-only storage.~~ **Resolved (2026-12-16): keep raw for a window
   (`npm run prune`, RETENTION_DAYS default 90); persist a daily reliability summary before pruning =
