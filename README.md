@@ -91,7 +91,7 @@ a coverage gap. Reliability numbers sharpen as it runs across more days.
 - GTFS-Realtime decoded with the official `gtfs-realtime-bindings`. See
   [`docs/feasibility/`](./docs/feasibility/) (local only) for the source investigation.
 
-## Limitations (read these honestly)
+## Limitations
 
 1. **Arrivals are estimates, not logged events** — inferred from ~15s-polled vehicle positions, so
    accurate only to ~15 seconds.
