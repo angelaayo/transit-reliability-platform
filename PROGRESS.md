@@ -11,12 +11,24 @@ future adapter (realtime gated; access request may never be answered) — a nice
 comes, not a dependency. Goal is a well-engineered, interview-defensible project — see `CLAUDE.md`.
 
 ## Current phase
-**Iteration 7 — hardening/CI/docs ✅ and cloud DATA PIPELINE LIVE. Optional remaining: host API+frontend.**
-Sequence: … → Iteration 6 ✅ → **Iteration 7 ✅ (data pipeline deployed).** Neon (free account, Angela's)
-holds the schema; the hourly GitHub Actions cron collects CapMetro snapshots into it automatically.
-Only optional step left: host the API + dashboard at a public URL (reads from Neon).
+**Fully deployed and public. Nothing required next.**
+Sequence: … → Iteration 6 ✅ → Iteration 7 ✅ → **cloud pipeline LIVE → public URL LIVE.**
+Live dashboard: **https://transit-reliability.onrender.com** (reads Neon; free tier sleeps when idle).
 
 ## Completed milestones
+- **Public URL LIVE (2026-12-16): https://transit-reliability.onrender.com** — one free **Render** web
+  service (blueprint `render.yaml`) runs the API, which serves the built `frontend/dist` at `/` as a
+  single origin (no proxy/CORS: `@fastify/static`; `start.ts` binds `0.0.0.0` + host `PORT`; `tsx` and
+  `@fastify/static` moved to `dependencies`; `frontend/.env.production` sets an empty `VITE_API_BASE`).
+  Angela entered the Neon `DATABASE_URL` in the Render dashboard (secret, `sync:false`). Free service
+  sleeps after ~15 min idle and cold-starts in ~30-50s — expected. **Two pipeline gaps surfaced when the
+  deployed site came up empty, both fixed:** (1) the cron collected realtime but **never imported the
+  GTFS static schedule** into Neon → `ingest:static` now downloads the agency feed when given no path
+  (adapter gained `gtfsStaticUrl`; capmetro = `r4v4-vz24` on data.texas.gov), plus a weekly
+  `refresh-static.yml` workflow. (2) the route list reads a **materialized view nothing refreshed** →
+  added `src/ops/refresh.ts` / `npm run refresh:metrics`, now run after each hourly collect in
+  `collect.yml`. Verified live: 32 routes with real OTP/p50/p90 (all `lowCoverage` — samples still
+  small, grows hourly).
 - **Deploy — cloud data pipeline LIVE (2026-12-16).** Angela created a free **Neon** (Lakebase Postgres)
   project — plain Postgres only, no add-on services — and set its pooled connection string as the repo
   secret `DATABASE_URL` herself (never shared in chat). First manual `collect.yml` run applied all 4
@@ -149,11 +161,11 @@ Only optional step left: host the API + dashboard at a public URL (reads from Ne
 4. DART access — awaiting reply to the request email (`docs/feasibility/dart-access-request-email.md`).
 
 ## Immediate next step
-Core project COMPLETE; cloud collection LIVE on Neon (hourly cron). **Nothing required next** — data
-accumulates on its own; revisit in ~a week (≈2026-12-23) as the dashboard fills out. **Optional when
-wanted:** (1) host API + frontend at a public URL (reads Neon) for a shareable link; (2) dashboard
-search/sort/filters; (3) auto-refresh freshness is already shipped. Monitor the hourly cron occasionally
-(Actions tab) to confirm it keeps collecting.
+Core project COMPLETE and **deployed publicly** (https://transit-reliability.onrender.com, reads Neon).
+Cloud collection LIVE (hourly cron collects + refreshes the route view; weekly workflow refreshes the
+static schedule). **Nothing required next** — data accumulates on its own; revisit in ~a week
+(≈2026-12-23) as the dashboard fills out. **Optional when wanted:** dashboard search/sort/filters.
+Monitor the hourly cron occasionally (Actions tab) to confirm it keeps collecting.
 
 ## Future enhancements (deferred)
 - **Dashboard search / sort / filters** — revisit ~2026-12-23, once the cron has accumulated enough
