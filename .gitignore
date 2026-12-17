@@ -6,3 +6,6 @@ dist/
 
 # Internal planning/research docs — kept locally, intentionally not pushed.
 docs/
+
+# downloaded GTFS data — never commit
+*.zip
