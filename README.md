@@ -16,7 +16,7 @@ later adapter (its realtime feed is gated).
 
 - **How we work / project rules:** [`CLAUDE.md`](./CLAUDE.md)
 - **The plan:** [`development-roadmap.md`](./development-roadmap.md) · **Status:** [`PROGRESS.md`](./PROGRESS.md)
-- **Methodology & limitations:** [`METHODOLOGY.md`](./METHODOLOGY.md) · **API:** [`API.md`](./API.md)
+- **Methodology & limitations:** [`METHODOLOGY.md`](./METHODOLOGY.md) · **API:** [`API.md`](./API.md) · **MCP server:** [`MCP.md`](./MCP.md)
 - **Frontend:** [`frontend/README.md`](./frontend/README.md)
 
 ## Architecture
@@ -81,6 +81,7 @@ a coverage gap. Reliability numbers sharpen as it runs across more days.
 | `npm run ingest:static` | Load the agency's GTFS schedule |
 | `npm run collect` | Poll & store live vehicle positions (unattended-ready) |
 | `npm run api` | Start the Fastify reliability API |
+| `npm run mcp` | Start the MCP server (stdio) for AI agents — see [`MCP.md`](./MCP.md) |
 | `npm run prune` | Delete observations older than `RETENTION_DAYS` (default 90) |
 | `npm run typecheck` / `lint` / `format` / `test` | Checks (all run in CI) |
 

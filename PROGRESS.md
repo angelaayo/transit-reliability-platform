@@ -16,6 +16,16 @@ Sequence: … → Iteration 6 ✅ → Iteration 7 ✅ → **cloud pipeline LIVE 
 Live dashboard: **https://transit-reliability.onrender.com** (reads Neon; free tier sleeps when idle).
 
 ## Completed milestones
+- **MCP server (2026-12-16).** `npm run mcp` — an MCP server over stdio exposing the reliability data
+  as 6 tools (`list_agencies`, `list_routes`, `route_reliability`, `route_by_time_of_day`,
+  `route_by_day_of_week`, `worst_stops`) so an AI agent can answer "is my bus late?". Wraps the same
+  readers as the REST API, so numbers + honesty caveats (sample size, LOW CONFIDENCE <20, origin
+  excluded) match. Each tool returns a human summary + structured JSON. `src/mcp/{server,start}.ts`
+  (SDK `@modelcontextprotocol/sdk` + `zod`; `tsx`/stdio, logs only to stderr). Hermetic in-memory test
+  (`src/mcp/server.test.ts`). Docs: `MCP.md` (+ Claude Desktop / Claude Code registration). First of the
+  resume-roadmap features (see memory `transit-resume-roadmap`); LLM alerts pipeline is next, pending a
+  Claude API key + cost estimate. (Pre-existing moderate audit advisory in `glob` via
+  `gtfs-realtime-bindings`' build-time CLI dep — not runtime, no safe fix; left as-is.)
 - **Public URL LIVE (2026-12-16): https://transit-reliability.onrender.com** — one free **Render** web
   service (blueprint `render.yaml`) runs the API, which serves the built `frontend/dist` at `/` as a
   single origin (no proxy/CORS: `@fastify/static`; `start.ts` binds `0.0.0.0` + host `PORT`; `tsx` and
